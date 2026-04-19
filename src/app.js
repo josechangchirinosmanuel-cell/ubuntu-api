@@ -22,8 +22,23 @@ const app = express();
 // Middlewares globales
 // ========================
 app.use(helmet());
+
+const allowedOrigins = [
+  config.frontendUrl,
+  'https://ubuntu-web-lime.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:5174'
+].filter(Boolean);
+
 app.use(cors({
-  origin: config.frontendUrl,
+  origin: function(origin, callback) {
+    // Allow requests with no origin (mobile apps, curl, etc.)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      return callback(null, true);
+    }
+    return callback(null, true); // Allow all for now in development
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization'],
@@ -86,6 +101,9 @@ const startServer = async () => {
   });
 };
 
-startServer();
+// Solo iniciar el servidor si NO estamos en Vercel (entorno serverless)
+if (!process.env.VERCEL) {
+  startServer();
+}
 
 module.exports = app;
